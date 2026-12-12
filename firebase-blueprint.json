@@ -1,0 +1,435 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated ZenoPass user account, subscription tier, and persisted VPN preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "username": { "type": "string", "minLength": 3, "maxLength": 24, "pattern": "^[a-z0-9_]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 120 },
+        "plan": { "type": "string", "enum": ["freemium", "pro"] },
+        "accountStatus": { "type": "string", "enum": ["active", "suspended"] },
+        "preferredProtocol": { "type": "string", "enum": ["WireGuard", "OpenVPN", "ZenoStealth"] },
+        "preferredServerId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "killSwitch": { "type": "boolean" },
+        "autoConnectUntrustedWifi": { "type": "boolean" },
+        "adTrackerBlocker": { "type": "boolean" },
+        "webrtcShield": { "type": "boolean" },
+        "ipv6LeakShield": { "type": "boolean" },
+        "multiHopEnabled": { "type": "boolean" },
+        "multiHopEntryId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dnsProvider": { "type": "string", "enum": ["zeno", "quad9", "cloudflare", "adguard", "custom"] },
+        "customDnsIp": { "type": "string", "minLength": 0, "maxLength": 45 },
+        "splitTunnelMode": { "type": "string", "enum": ["off", "bypass", "only"] },
+        "splitTunnelDomains": { "type": "array" },
+        "trustedNetworks": { "type": "array" },
+        "language": {
+          "type": "string",
+          "enum": ["en", "es", "fr", "de", "ar", "ja", "zh", "pt", "hi", "ko", "tr", "ru", "it", "id", "ur"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "displayName", "email", "plan", "accountStatus",
+        "preferredProtocol", "preferredServerId", "killSwitch",
+        "autoConnectUntrustedWifi", "adTrackerBlocker", "webrtcShield",
+        "ipv6LeakShield", "multiHopEnabled", "multiHopEntryId",
+        "dnsProvider", "customDnsIp", "splitTunnelMode",
+        "splitTunnelDomains", "language", "createdAt", "updatedAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Explicit RBAC administrator role registry entry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 120 },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "VpnServer": {
+      "title": "VpnServer",
+      "description": "Global VPN exit server node managed by admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "country": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "regionCode": { "type": "string", "minLength": 2, "maxLength": 16 },
+        "continent": {
+          "type": "string",
+          "enum": ["Americas", "Europe", "Middle East & Africa", "Asia-Pacific"]
+        },
+        "flag": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "pingMs": { "type": "number" },
+        "loadPercent": { "type": "number" },
+        "maskedIp": { "type": "string", "minLength": 7, "maxLength": 45 },
+        "tags": { "type": "array" },
+        "tier": { "type": "string", "enum": ["free", "pro"] },
+        "bandwidthGbps": { "type": "number" },
+        "status": { "type": "string", "enum": ["online", "maintenance"] },
+        "multiHopSupported": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "country", "city", "regionCode", "flag", "pingMs",
+        "loadPercent", "maskedIp", "tags", "tier", "bandwidthGbps",
+        "status", "multiHopSupported", "updatedAt"
+      ]
+    },
+    "IssueReport": {
+      "title": "IssueReport",
+      "description": "User-submitted support ticket or technical issue report.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["connection", "speed", "streaming", "leak", "billing", "bug"] },
+        "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "serverCode": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "protocol": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "detectedIp": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["open", "investigating", "resolved"] },
+        "adminResponse": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "userId", "userEmail", "category", "severity", "subject",
+        "description", "serverCode", "protocol", "detectedIp",
+        "status", "adminResponse", "createdAt", "updatedAt"
+      ]
+    },
+    "SpeedLog": {
+      "title": "SpeedLog",
+      "description": "Saved user speed check and network IP diagnostic record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pingMs": { "type": "number" },
+        "jitterMs": { "type": "number" },
+        "downloadMbps": { "type": "number" },
+        "uploadMbps": { "type": "number" },
+        "detectedIp": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "vpnActive": { "type": "boolean" },
+        "serverCode": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "pingMs", "jitterMs", "downloadMbps", "uploadMbps", "detectedIp", "vpnActive", "serverCode", "createdAt"]
+    },
+    "PaymentConfig": {
+      "title": "PaymentConfig",
+      "description": "Admin-controlled payment gateway availability, crypto wallets, manual payment instructions, and platform announcements.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cardEnabled": { "type": "boolean" },
+        "walletEnabled": { "type": "boolean" },
+        "cryptoEnabled": { "type": "boolean" },
+        "manualEnabled": { "type": "boolean" },
+        "btcAddress": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "ethAddress": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "usdtTrc20Address": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "manualInstructions": { "type": "string", "minLength": 0, "maxLength": 800 },
+        "monthlyPriceUsd": { "type": "number" },
+        "yearlyPriceUsd": { "type": "number" },
+        "maintenanceBanner": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "freeUserSpeedCapMbps": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "cardEnabled", "walletEnabled", "cryptoEnabled", "manualEnabled",
+        "btcAddress", "ethAddress", "usdtTrc20Address", "manualInstructions",
+        "monthlyPriceUsd", "yearlyPriceUsd", "maintenanceBanner", "freeUserSpeedCapMbps", "updatedAt"
+      ]
+    },
+    "PaymentRequest": {
+      "title": "PaymentRequest",
+      "description": "Crypto or manual subscription payment verification request submitted by a user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 120 },
+        "method": { "type": "string", "enum": ["crypto", "manual"] },
+        "assetLabel": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "billingCycle": { "type": "string", "enum": ["monthly", "yearly"] },
+        "amountUsd": { "type": "number" },
+        "transactionRef": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "note": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminNote": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "userId", "userEmail", "method", "assetLabel", "billingCycle",
+        "amountUsd", "transactionRef", "note", "status", "adminNote", "createdAt", "updatedAt"
+      ]
+    },
+    "UsernameClaim": {
+      "title": "UsernameClaim",
+      "description": "Unique lowercase @username reservation mapped to a verified user UID.",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string", "minLength": 3, "maxLength": 24, "pattern": "^[a-z0-9_]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["username", "uid", "createdAt"]
+    },
+    "AffiliateConfig": {
+      "title": "AffiliateConfig",
+      "description": "Admin-controlled Affiliate & Refer program on/off switch, manual/automatic approval mode, and reward rates.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "programEnabled": { "type": "boolean" },
+        "approvalMode": { "type": "string", "enum": ["automatic", "manual"] },
+        "commissionPercent": { "type": "number" },
+        "rewardPerReferralUsd": { "type": "number" },
+        "signupBonusDays": { "type": "number" },
+        "minPayoutUsd": { "type": "number" },
+        "termsSummary": { "type": "string", "minLength": 0, "maxLength": 800 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "programEnabled", "approvalMode", "commissionPercent",
+        "rewardPerReferralUsd", "signupBonusDays", "minPayoutUsd",
+        "termsSummary", "updatedAt"
+      ]
+    },
+    "ReferralCode": {
+      "title": "ReferralCode",
+      "description": "Unique referral invite code mapped to the owning affiliate partner UID for safe single-doc lookup.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^[A-Z0-9]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "ownerUid", "ownerName", "createdAt"]
+    },
+    "AffiliatePartner": {
+      "title": "AffiliatePartner",
+      "description": "User enrollment in the ZenoPass Affiliate & Refer Program with automatic or manual admin approval state.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "username": { "type": "string", "minLength": 0, "maxLength": 24 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 120 },
+        "referralCode": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^[A-Z0-9]+$" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "approvalType": { "type": "string", "enum": ["automatic", "manual"] },
+        "payoutMethod": { "type": "string", "enum": ["crypto", "manual", "credit"] },
+        "payoutAddress": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "promotionChannel": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "adminNote": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "displayName", "username", "email", "referralCode", "status",
+        "approvalType", "payoutMethod", "payoutAddress", "promotionChannel",
+        "adminNote", "createdAt", "updatedAt"
+      ]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Individual referred friend signup and reward credit approved automatically or manually by admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referrerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referrerCode": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^[A-Z0-9]+$" },
+        "referredUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referredEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 120 },
+        "rewardUsd": { "type": "number" },
+        "bonusDays": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "approvalType": { "type": "string", "enum": ["automatic", "manual"] },
+        "adminNote": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "referrerUid", "referrerCode", "referredUid", "referredEmail",
+        "rewardUsd", "bonusDays", "status", "approvalType", "adminNote",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "AffiliatePayout": {
+      "title": "AffiliatePayout",
+      "description": "Partner withdrawal or Pro credit payout request reviewed by administrators.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 120 },
+        "amountUsd": { "type": "number" },
+        "method": { "type": "string", "enum": ["crypto", "manual", "credit"] },
+        "destination": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "note": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminNote": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "userId", "userEmail", "amountUsd", "method", "destination",
+        "note", "status", "adminNote", "createdAt", "updatedAt"
+      ]
+    },
+    "UserDevice": {
+      "title": "UserDevice",
+      "description": "Registered VPN client device (desktop, mobile, Smart TV, router, or web) with WireGuard public key.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deviceName": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "platform": { "type": "string", "enum": ["desktop", "mobile", "tv", "router", "web"] },
+        "osLabel": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "wgPublicKey": { "type": "string", "minLength": 16, "maxLength": 64 },
+        "lastIp": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["active", "revoked"] },
+        "lastSeenAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "userId", "deviceName", "platform", "osLabel", "wgPublicKey",
+        "lastIp", "status", "lastSeenAt", "createdAt", "updatedAt"
+      ]
+    },
+    "PromoCoupon": {
+      "title": "PromoCoupon",
+      "description": "Admin-managed promotional discount coupon code for Pro subscriptions.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 3, "maxLength": 24, "pattern": "^[A-Z0-9_\\-]+$" },
+        "discountPercent": { "type": "number" },
+        "active": { "type": "boolean" },
+        "maxUses": { "type": "number" },
+        "usedCount": { "type": "number" },
+        "note": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "discountPercent", "active", "maxUses", "usedCount", "note", "createdAt", "updatedAt"]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "In-app user notification for billing approvals, support replies, affiliate updates, and security alerts.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "kind": { "type": "string", "enum": ["system", "payment", "support", "affiliate", "security"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "message", "kind", "read", "createdAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable administrative action log tracking approvals, role grants, and configuration updates.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 120 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "targetType": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "adminUid", "adminEmail", "action", "targetType", "targetId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, plan, and persisted VPN security settings."
+    },
+    "/usernames/{username}": {
+      "schema": { "$ref": "#/entities/UsernameClaim" },
+      "description": "Unique username reservation registry preventing duplicate @handles."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Explicit RBAC administrator role assignments."
+    },
+    "/servers/{serverId}": {
+      "schema": { "$ref": "#/entities/VpnServer" },
+      "description": "Global VPN server nodes managed by admins."
+    },
+    "/issueReports/{reportId}": {
+      "schema": { "$ref": "#/entities/IssueReport" },
+      "description": "User-submitted issue reports and admin responses."
+    },
+    "/speedLogs/{logId}": {
+      "schema": { "$ref": "#/entities/SpeedLog" },
+      "description": "Saved network speed test and IP diagnostic logs per user."
+    },
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/PaymentConfig" },
+      "description": "Admin-managed payment method toggles, crypto wallets, manual payment instructions, and platform settings."
+    },
+    "/paymentRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/PaymentRequest" },
+      "description": "User crypto and manual payment proofs awaiting admin verification."
+    },
+    "/affiliateConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AffiliateConfig" },
+      "description": "Admin-managed Affiliate & Refer on/off state, automatic vs manual approval mode, and commission rates."
+    },
+    "/referralCodes/{code}": {
+      "schema": { "$ref": "#/entities/ReferralCode" },
+      "description": "Single-document lookup registry mapping referral invite codes to owner UID."
+    },
+    "/affiliatePartners/{partnerId}": {
+      "schema": { "$ref": "#/entities/AffiliatePartner" },
+      "description": "Affiliate partner applications and active referral profiles keyed by UID."
+    },
+    "/referrals/{referralId}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Referred user signups and rewards awaiting or granted approval."
+    },
+    "/affiliatePayouts/{payoutId}": {
+      "schema": { "$ref": "#/entities/AffiliatePayout" },
+      "description": "Affiliate commission payout and Pro credit requests."
+    },
+    "/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/UserDevice" },
+      "description": "User-registered multi-device sessions and WireGuard public keys."
+    },
+    "/promoCoupons/{code}": {
+      "schema": { "$ref": "#/entities/PromoCoupon" },
+      "description": "Admin-managed promotional discount codes."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "Per-user in-app notifications."
+    },
+    "/adminAuditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Immutable audit trail of administrative decisions."
+    }
+  }
+}

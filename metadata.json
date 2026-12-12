@@ -1,0 +1,6 @@
+{
+  "name": "ZenoPass — Secure Passage",
+  "description": "Modern dark-themed VPN client dashboard and interactive privacy control prototype for ZenoPass.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

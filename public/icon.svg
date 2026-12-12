@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="zpBg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1220" />
+      <stop offset="100%" stop-color="#070B12" />
+    </linearGradient>
+    <linearGradient id="zpStroke" x1="112" y1="72" x2="400" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00E5FF" />
+      <stop offset="100%" stop-color="#7C3AED" />
+    </linearGradient>
+    <linearGradient id="zpLoop" x1="168" y1="224" x2="344" y2="288" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#67E8F9" />
+      <stop offset="50%" stop-color="#00E5FF" />
+      <stop offset="100%" stop-color="#A78BFA" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#zpBg)" />
+  <path
+    d="M256 76L400 132V250C400 342 338 416 256 444C174 416 112 342 112 250V132L256 76Z"
+    fill="#0E1729"
+    stroke="url(#zpStroke)"
+    stroke-width="20"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M256 108L372 153V248C372 325 321 388 256 412C191 388 140 325 140 248V153L256 108Z"
+    stroke="#ffffff"
+    stroke-opacity="0.1"
+    stroke-width="4"
+  />
+  <path
+    d="M178 254C178 225 202 204 228 204C254 204 268 232 284 254C300 276 314 304 340 304C366 304 384 283 384 254C384 225 366 204 340 204C314 204 300 232 284 254C268 276 254 304 228 304C202 304 178 283 178 254Z"
+    transform="translate(-25 0)"
+    stroke="url(#zpLoop)"
+    stroke-width="20"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
