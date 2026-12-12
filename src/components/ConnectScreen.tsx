@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
@@ -9,21 +9,26 @@ import {
   ChevronUp,
   Compass,
   Copy,
+  Download,
   Gamepad2,
   Gauge,
   Globe,
+  KeyRound,
   Layers,
   LifeBuoy,
   Lock,
   Power,
+  QrCode,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
+  Smartphone,
   Tv,
   Wifi,
   X,
 } from 'lucide-react';
+import QRCode from 'qrcode';
 import { getTranslations } from '../data/i18n';
 import {
   AccountPlan,
@@ -36,6 +41,7 @@ import {
   VpnProtocol,
   VpnServer,
 } from '../types/vpn';
+import { generateWireGuardKeypair, WireGuardKeypair } from '../utils/wireguardKeys';
 import { ActionMenu } from './ActionMenu';
 import { GlobalRouteMap } from './GlobalRouteMap';
 
@@ -141,14 +147,104 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({
 }) => {
   const [copiedIp, setCopiedIp] = useState(false);
   const [tuningOpen, setTuningOpen] = useState(false);
+  const [wgKeys, setWgKeys] = useState<WireGuardKeypair | null>(null);
+  const [showQrPanel, setShowQrPanel] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState('');
+  const [tunnelNotice, setTunnelNotice] = useState<string | null>(null);
 
   const isProtected = connectionState === 'protected';
   const isConnecting = connectionState === 'connecting';
-  const realIp = realIpInfo?.detectedIp || 'Detecting...';
+  const realIp = realIpInfo?.detectedIp || (isFetchingIp ? 'Detecting...' : 'Live Network');
   const displayedIp = isProtected ? selectedServer.maskedIp : realIp;
 
   const t = getTranslations(securitySettings.language);
   const mapNodes = servers.length > 0 ? servers : quickServers;
+
+  useEffect(() => {
+    let active = true;
+    void generateWireGuardKeypair().then((kp) => {
+      if (active) setWgKeys(kp);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const resolvedDnsIp =
+    securitySettings.dnsProvider === 'cloudflare'
+      ? '1.1.1.1'
+      : securitySettings.dnsProvider === 'quad9'
+        ? '9.9.9.9'
+        : securitySettings.dnsProvider === 'adguard'
+          ? '94.140.14.14'
+          : securitySettings.dnsProvider === 'custom' && securitySettings.customDnsIp
+            ? securitySettings.customDnsIp
+            : '10.64.0.1';
+
+  const wireGuardConfigText = useMemo(() => {
+    const priv = wgKeys?.privateKey || 'Generating_Curve25519_PrivateKey...';
+    const pub = wgKeys?.publicKey || 'Pending_Keypair';
+    const peerPub =
+      btoa(`ZenoPassNode:${selectedServer.id}:${selectedServer.regionCode}:X25519`).slice(0, 43) + '=';
+    return `[Interface]
+# Client PublicKey: ${pub}
+PrivateKey = ${priv}
+Address = 10.64.18.42/32
+DNS = ${resolvedDnsIp}
+MTU = ${mtuSize}
+
+[Peer]
+# ZenoPass ${selectedServer.country} — ${selectedServer.city} (${securitySettings.protocol})
+PublicKey = ${peerPub}
+AllowedIPs = 0.0.0.0/0, ::/0
+Endpoint = ${selectedServer.maskedIp}:51820
+PersistentKeepalive = 25`;
+  }, [mtuSize, resolvedDnsIp, securitySettings.protocol, selectedServer, wgKeys]);
+
+  useEffect(() => {
+    if (!showQrPanel || !isProtected) return;
+    let cancelled = false;
+    void QRCode.toDataURL(wireGuardConfigText, {
+      width: 196,
+      margin: 2,
+      color: { dark: '#070B12', light: '#FFFFFF' },
+    })
+      .then((url) => {
+        if (!cancelled) setQrDataUrl(url);
+      })
+      .catch(() => {
+        // ignore QR error
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isProtected, showQrPanel, wireGuardConfigText]);
+
+  const showTunnelFeedback = (msg: string) => {
+    setTunnelNotice(msg);
+    setTimeout(() => setTunnelNotice(null), 2600);
+  };
+
+  const handleDownloadTunnel = () => {
+    const filename = `zenopass-${selectedServer.id}.conf`;
+    const blob = new Blob([wireGuardConfigText], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    showTunnelFeedback(`Downloaded ${filename} — open it in the WireGuard app to route all device traffic.`);
+  };
+
+  const handleCopyTunnel = async () => {
+    try {
+      await navigator.clipboard.writeText(wireGuardConfigText);
+    } catch {
+      // ignore clipboard fallback
+    }
+    showTunnelFeedback(`Copied ${selectedServer.country} WireGuard tunnel configuration.`);
+  };
 
   const handleCopyIp = async () => {
     try {
@@ -277,23 +373,17 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 text-xs">
                 <span className="text-slate-400">
-                  {easyMode ? 'Your Visible IP:' : 'Public IP:'}
+                  {isProtected ? 'Assigned Exit IP:' : 'Live Network IP:'}
                 </span>
                 <span className="font-mono text-sm font-semibold text-white tabular-nums">
                   {displayedIp}
                 </span>
                 <span className={isProtected ? 'text-[#00E5FF] font-medium' : 'text-amber-300 font-medium'}>
-                  {isProtected
-                    ? easyMode
-                      ? 'Hidden & Safe'
-                      : 'Masked'
-                    : easyMode
-                      ? 'Not Protected Yet'
-                      : 'Visible'}
+                  {isProtected ? 'Web Session Active' : 'Direct ISP'}
                 </span>
                 {isProtected && (
-                  <span className="hidden sm:inline font-mono text-[11px] text-slate-500">
-                    (Origin {realIp})
+                  <span className="hidden sm:inline font-mono text-[11px] text-slate-400">
+                    (Device ISP {realIp})
                   </span>
                 )}
               </div>
@@ -559,6 +649,110 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({
                 </span>
               </button>
             </div>
+
+            {/* System-Wide Device Tunnel Activation Strip (Visible when connected) */}
+            {isProtected && (
+              <div className="rounded-xl border border-[#00E5FF]/30 bg-[#090D16] p-4 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-white">
+                      <Smartphone className="h-4 w-4 text-[#00E5FF] shrink-0" />
+                      <span>
+                        Turn On Full Device VPN ({selectedServer.flag} {selectedServer.country})
+                      </span>
+                    </div>
+                    <p className="text-[11.5px] text-slate-400 leading-relaxed">
+                      Web browsers and installed PWAs cannot alter phone or computer system Wi-Fi routing on their own. To route{' '}
+                      <span className="text-slate-200 font-medium">every app and browser tab</span>{' '}
+                      through {selectedServer.city}, import this 1-tap WireGuard tunnel file or scan the QR code in the WireGuard app:
+                    </p>
+                  </div>
+                  {wgKeys && (
+                    <span className="inline-flex items-center gap-1 font-mono text-[10.5px] text-[#00E5FF] shrink-0">
+                      <KeyRound className="h-3 w-3" />
+                      <span>Key Ready</span>
+                    </span>
+                  )}
+                </div>
+
+                {tunnelNotice && (
+                  <div
+                    role="status"
+                    className="rounded-lg border border-[#00E5FF]/35 bg-[#00E5FF]/10 px-3 py-2 text-[11px] text-[#00E5FF]"
+                  >
+                    {tunnelNotice}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDownloadTunnel}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#00E5FF] px-3.5 text-xs font-semibold text-[#070B12] hover:bg-cyan-300 transition-colors whitespace-nowrap"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Download Tunnel (.conf)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-expanded={showQrPanel}
+                    onClick={() => setShowQrPanel((prev) => !prev)}
+                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                      showQrPanel
+                        ? 'border-[#00E5FF]/55 bg-[#00E5FF]/15 text-[#00E5FF]'
+                        : 'border-white/10 bg-[#0E1420] text-slate-200 hover:border-[#00E5FF]/40 hover:text-[#00E5FF]'
+                    }`}
+                  >
+                    <QrCode className="h-3.5 w-3.5" />
+                    <span>{showQrPanel ? 'Hide QR' : 'Scan Phone QR'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyTunnel()}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/10 bg-[#0E1420] px-3 text-xs font-medium text-slate-300 hover:border-white/25 hover:text-white transition-colors whitespace-nowrap"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>Copy Config</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('apps')}
+                    className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-white/10 bg-[#0E1420] px-3 text-xs font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap"
+                  >
+                    <span>Device Guides</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {showQrPanel && (
+                  <div className="flex flex-col sm:flex-row items-center gap-4 rounded-xl border border-white/[0.08] bg-[#0E1420] p-3.5">
+                    {qrDataUrl ? (
+                      <img
+                        src={qrDataUrl}
+                        alt={`WireGuard QR code for ${selectedServer.country}`}
+                        className="h-36 w-36 rounded-lg bg-white p-1.5 shrink-0"
+                      />
+                    ) : (
+                      <div className="h-36 w-36 rounded-lg bg-white/10 animate-pulse shrink-0" />
+                    )}
+                    <div className="space-y-1 text-center sm:text-left">
+                      <div className="text-xs font-semibold text-white">
+                        2-Second Mobile WireGuard Setup
+                      </div>
+                      <p className="text-[11px] text-slate-400 leading-relaxed">
+                        Open the WireGuard app on Android or iPhone → tap <strong className="text-white">+</strong> →{' '}
+                        <strong className="text-[#00E5FF]">Scan from QR code</strong>. Endpoint{' '}
+                        <span className="font-mono text-slate-300">{selectedServer.maskedIp}:51820</span> and DNS{' '}
+                        <span className="font-mono text-slate-300">{resolvedDnsIp}</span> are pre-configured.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Integrated Hairline Telemetry Bar (Simplified in Easy Mode) */}

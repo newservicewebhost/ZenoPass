@@ -91,6 +91,12 @@ function formatFriendlyAuthError(err: unknown): { message: string; popupBlocked?
       message: 'Too many attempts. Please wait a minute before trying again.',
     };
   }
+  if (raw.includes('auth/unauthorized-domain')) {
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+    return {
+      message: `Domain "${host}" needs to be added to Firebase Console → Authentication → Settings → Authorized domains before Google/Email sign-in works here.`,
+    };
+  }
   if (raw.includes('auth/operation-not-allowed')) {
     return {
       message:

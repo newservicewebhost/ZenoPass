@@ -226,17 +226,32 @@ export const SpeedCheckScreen: React.FC<SpeedCheckScreenProps> = ({
     setUploadResult(null);
 
     try {
-      // 1. Ping & Jitter Sampling Phase
+      // 1. Ping & Jitter Sampling Phase (with automatic CDN fallback if local API is absent)
+      let useCloudflareFallback = false;
       const samples: number[] = [];
       for (let i = 0; i < pingRounds; i++) {
         if (controller.signal.aborted) return;
         const start = performance.now();
-        const res = await fetch('/api/network/speed-ping', {
-          cache: 'no-store',
-          signal: controller.signal,
-        });
-        if (!res.ok) throw new Error('Ping endpoint unavailable');
-        await res.json();
+        if (!useCloudflareFallback) {
+          const res = await fetch('/api/network/speed-ping', {
+            cache: 'no-store',
+            signal: controller.signal,
+          });
+          const ct = res.headers.get('content-type') || '';
+          if (!res.ok || !ct.includes('application/json')) {
+            useCloudflareFallback = true;
+          } else {
+            await res.json();
+          }
+        }
+        if (useCloudflareFallback) {
+          const cfRes = await fetch('https://speed.cloudflare.com/__down?bytes=0', {
+            cache: 'no-store',
+            signal: controller.signal,
+          });
+          if (!cfRes.ok) throw new Error('Speed test server unreachable');
+          await cfRes.arrayBuffer();
+        }
         const rtt = performance.now() - start;
         samples.push(rtt);
 
@@ -260,7 +275,10 @@ export const SpeedCheckScreen: React.FC<SpeedCheckScreenProps> = ({
       setProgress(30);
       const totalExpectedBytes = payloadSizeKb * 1024;
       const dlStart = performance.now();
-      const dlRes = await fetch(`/api/network/speed-download?sizeKb=${payloadSizeKb}`, {
+      const dlUrl = useCloudflareFallback
+        ? `https://speed.cloudflare.com/__down?bytes=${totalExpectedBytes}`
+        : `/api/network/speed-download?sizeKb=${payloadSizeKb}`;
+      const dlRes = await fetch(dlUrl, {
         cache: 'no-store',
         signal: controller.signal,
       });
@@ -330,14 +348,19 @@ export const SpeedCheckScreen: React.FC<SpeedCheckScreenProps> = ({
 
       for (let c = 0; c < chunks; c++) {
         if (controller.signal.aborted) return;
-        const ulRes = await fetch('/api/network/speed-upload', {
+        const ulUrl = useCloudflareFallback
+          ? 'https://speed.cloudflare.com/__up'
+          : '/api/network/speed-upload';
+        const ulRes = await fetch(ulUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/octet-stream' },
           body: chunkBuffer,
           signal: controller.signal,
         });
         if (!ulRes.ok) throw new Error('Upload test failed');
-        await ulRes.json();
+        if (!useCloudflareFallback) {
+          await ulRes.json().catch(() => {});
+        }
         uploadedTotal += chunkBuffer.byteLength;
 
         const elapsedSec = Math.max(0.01, (performance.now() - ulStart) / 1000);

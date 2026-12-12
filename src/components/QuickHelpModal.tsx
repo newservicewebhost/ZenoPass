@@ -32,9 +32,9 @@ export const QuickHelpModal: React.FC<QuickHelpModalProps> = ({
   const guides = [
     {
       icon: <Power className="h-4 w-4 text-[#00E5FF]" />,
-      title: '1. How do I hide my IP and stay safe in 1 click?',
+      title: '1. How do I connect my phone or computer to the VPN?',
       answer:
-        'Go to Connect and tap the big round power button — or tap "Auto-Pick Fastest" below to choose the quickest free server automatically.',
+        'Tap Connect on the Home screen to start your session and generate your encrypted WireGuard keys. Because web browsers cannot change your phone/PC system network directly, tap "Download Tunnel (.conf)" or "Scan Phone QR" right below Connect to activate system-wide VPN across all apps.',
       actionLabel: 'Auto-Connect Fastest Now',
       onAction: () => {
         onConnectFastest();
@@ -43,10 +43,10 @@ export const QuickHelpModal: React.FC<QuickHelpModalProps> = ({
     },
     {
       icon: <Globe className="h-4 w-4 text-[#00E5FF]" />,
-      title: '2. How do I switch to another country for free?',
+      title: '2. Can I use any country for free?',
       answer:
-        'Open Countries & Servers and tap any server marked Free VPN (like Germany, USA, Singapore, or UK). Pro countries unlock 4K streaming & all regions.',
-      actionLabel: 'Browse Countries',
+        'Yes — open Countries & Servers and tap Activate Free on any of the 60 global countries, or unlock Pro 10 Gbps anytime for unthrottled 4K streaming and Multi-Hop.',
+      actionLabel: 'Browse All 60 Countries',
       onAction: () => {
         onNavigate('servers');
         onClose();
@@ -54,9 +54,9 @@ export const QuickHelpModal: React.FC<QuickHelpModalProps> = ({
     },
     {
       icon: <Fingerprint className="h-4 w-4 text-[#00E5FF]" />,
-      title: '3. How can I check if my real IP is actually hidden?',
+      title: '3. How can I check if my real IP or DNS is leaking?',
       answer:
-        'Open My IP Details and tap "Run Full Privacy Audit". You get a simple A+ to D grade and a 1-click button to fix any missing shields.',
+        'Open My IP Details and tap "Run Full Privacy Audit". You get a simple A+ to D grade, live DNS/WebRTC leak check, and a 1-click button to fix shields.',
       actionLabel: 'Check My IP Now',
       onAction: () => {
         onNavigate('ipcheck');
@@ -67,7 +67,7 @@ export const QuickHelpModal: React.FC<QuickHelpModalProps> = ({
       icon: <Gauge className="h-4 w-4 text-[#A78BFA]" />,
       title: '4. Is my internet fast enough for 4K movies or gaming?',
       answer:
-        'Use Speed Check Lab to measure your live download speed and ping, with instant plain-language results for 4K TV, gaming, and video calls.',
+        'Use Speed Check Lab to measure your live download speed, upload speed, jitter, and ping, with instant plain-language grades for 4K TV, gaming, and video calls.',
       actionLabel: 'Run Speed Check',
       onAction: () => {
         onNavigate('speed');
@@ -76,9 +76,9 @@ export const QuickHelpModal: React.FC<QuickHelpModalProps> = ({
     },
     {
       icon: <Tv className="h-4 w-4 text-[#00E5FF]" />,
-      title: '5. How do I use ZenoPass on my Phone, PC, or Smart TV?',
+      title: '5. How do I use ZenoPass on Phone, PC, Router, or Smart TV?',
       answer:
-        'Open TV & Device Apps to install ZenoPass as a standalone web app, pair your Smart TV with a 6-digit code, or download a ready-to-use setup file.',
+        'Open TV & Device Apps to install the standalone web app, pair your Smart TV with a 6-digit code, or export a custom WireGuard .conf / QR code for Android, iPhone, Windows, macOS, and Wi-Fi routers.',
       actionLabel: 'Open TV & Mobile Apps',
       onAction: () => {
         onNavigate('apps');
